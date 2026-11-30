@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Domain Generalization for Tuberculosis Detection on Chest X-rays"
+authors:
+  - family-names: Hwang
+    given-names: Eunchan
+repository-code: "https://github.com/danielh325/TB-CNN-model"
+keywords:
+  - "tuberculosis"
+  - "chest X-ray"
+  - "domain generalization"
+  - "deep learning"
