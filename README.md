@@ -16,15 +16,6 @@ Duke University
 
 **In short:** TB detectors often get worse when the hospital or X-ray machine changes. This project trains a DenseNet-121 with MixStyle and image augmentation so it relies less on the look of one site's images. It needs no extra labels.
 
-```mermaid
-flowchart LR
-  A[Chest X-ray<br/>224 × 224] --> B[Augmentation<br/>flip, rotate, zoom, contrast]
-  B --> C[DenseNet-121<br/>ImageNet weights]
-  C --> D[MixStyle<br/>mixes image style<br/>training only]
-  D --> E[Average + max pooling<br/>Dense 256]
-  E --> F[TB or normal]
-```
-
 ## News
 
 - **2026-12-25** · Code release v1.0.0.
