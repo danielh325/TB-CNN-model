@@ -1,74 +1,113 @@
 <div align="center">
 
-# Domain Generalization for TB Screening
+# Domain Generalization of Tuberculosis Detection in Chest X-Rays through MixStyle and Multi-Layer Augmentation
 
-**Helping a chest X-ray model hold up at hospitals it was not trained on**
+<a href="https://eunchan.dev"><b>Eunchan Hwang</b></a><br>
+Duke University
 
-<img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white">
-<img alt="TensorFlow" src="https://img.shields.io/badge/TensorFlow-FF6F00?style=flat-square&logo=tensorflow&logoColor=white">
-<img alt="Jupyter" src="https://img.shields.io/badge/Jupyter-F37626?style=flat-square&logo=jupyter&logoColor=white">
+**1st International Online Conference on Diagnostics, 2026 · MDPI**
 
-[Paper](https://sciforum.net/paper/33925) · [Follow-up work](https://github.com/danielh325/eunchan_tb) · [Portfolio](https://danielh325.github.io/eunchan/)
+<a href="https://sciforum.net/paper/33925"><img alt="Paper: Sciforum" src="https://img.shields.io/badge/Paper-Sciforum-0B4F8A?style=flat-square"></a>
+<a href="https://doi.org/10.2139/ssrn.5644210"><img alt="Preprint: SSRN 5644210" src="https://img.shields.io/badge/Preprint-SSRN%205644210-B31B1B?style=flat-square"></a>
+<a href="https://colab.research.google.com/github/danielh325/TB-CNN-model/blob/main/FII_NX3Intl_Eunchan_Hwang.ipynb"><img alt="Colab: Open notebook" src="https://img.shields.io/badge/Colab-Open%20notebook-F9AB00?style=flat-square&logo=googlecolab&logoColor=white"></a>
+<a href="https://github.com/danielh325/TB-CNN-model/releases/tag/v1.0.0"><img alt="Code: v1.0.0" src="https://img.shields.io/badge/Code-v1.0.0-2E7D32?style=flat-square&logo=github&logoColor=white"></a>
 
 </div>
 
-## Overview
+**In short:** TB detectors often get worse when the hospital or X-ray machine changes. This project trains a DenseNet-121 with MixStyle and image augmentation so it relies less on the look of one site's images. It needs no extra labels.
 
-Computer-aided TB detection often gets worse when the hospital or X-ray machine changes. This project trains a DenseNet-121 with **MixStyle** and multi-level augmentation, so it relies less on the look of one site's images. It needs no extra labels or data.
+```mermaid
+flowchart LR
+  A[Chest X-ray<br/>224 × 224] --> B[Augmentation<br/>flip, rotate, zoom, contrast]
+  B --> C[DenseNet-121<br/>ImageNet weights]
+  C --> D[MixStyle<br/>mixes image style<br/>training only]
+  D --> E[Average + max pooling<br/>Dense 256]
+  E --> F[TB or normal]
+```
 
-TB caused about 10.8 million infections and 1.25 million deaths in 2023, and many cases in low-resource settings go undetected.
+## News
 
-## Highlights
+- **2026-12-25** · Code release v1.0.0.
+- **2026-09-18** · Published on Sciforum for the 1st International Online Conference on Diagnostics.
+- **Follow-up:** [our MICCAI 2026 workshop paper](https://github.com/danielh325/eunchan_tb) continues this work with a chest X-ray foundation model.
 
-- **Shenzhen accuracy rose from 66% to 89%** on images from an unseen hospital.
-- **Pakistan accuracy rose from 71% to 78%** on a second unseen site.
+## What is released
+
+- [x] One notebook with training, external testing and a small Gradio demo
+- [x] Dataset downloads inside the notebook
+- [ ] Trained weights (not in this release)
 
 ## Results
 
 External accuracy, as published in the paper:
 
-| Unseen site | Images (normal / TB) | Baseline | With MixStyle + augmentation |
-|---|---|---|---|
-| Shenzhen | 234 / 41 | 66% | **89%** |
-| Pakistan | 514 / 2,494 | 71% | **78%** |
+| Unseen site | Baseline | With MixStyle + augmentation |
+|---|---|---|
+| Shenzhen | 66% | **89%** |
+| Pakistan | 71% | **78%** |
 
-On Shenzhen the gain came from fewer false positives (TB precision 0.31 → 0.60, recall 1.00 → 0.95). On Pakistan it came from more true positives (TB recall 0.71 → 0.79).
-
-## How it works
+## Method
 
 - **Backbone:** DenseNet-121, pretrained on ImageNet.
-- **Head:** GAP + GMP → concat → BN → Dropout → Dense(256) → BN → Dropout → Dense(1, sigmoid).
-- **MixStyle (p = 0.5, α = 0.3):** mixes channel-wise mean and variance across samples after the backbone, during training only.
-- **Augmentation:** horizontal flip, ±3° rotation, ±5–10% zoom and shift, ±10–15% brightness and contrast.
-- **Training (20 epochs):** freeze the backbone and train the head, then unfreeze at a lower learning rate. Adam, ReduceLROnPlateau, EarlyStopping and ModelCheckpoint.
-- **Class imbalance:** class-weighted BCE with a higher penalty for missed TB.
-- **Data:** about 3,500 normal and 700 TB images for train, validation and test, resized to 224×224 with ImageNet normalization.
-
-## Tech stack
-
-Python · TensorFlow/Keras · scikit-learn · Jupyter
+- **MixStyle (p = 0.5, α = 0.3):** mixes channel-wise mean and variance between images after the backbone, during training only.
+- **Augmentation:** horizontal flip, small rotations, zoom, shift, brightness and contrast.
+- **Training:** train the head with the backbone frozen, then unfreeze at a lower learning rate. Class-weighted loss, with a higher penalty for missed TB.
 
 ## Getting started
+
+The quickest way is [Google Colab](https://colab.research.google.com/github/danielh325/TB-CNN-model/blob/main/FII_NX3Intl_Eunchan_Hwang.ipynb) with a T4 GPU. To run it locally:
 
 ```bash
 git clone https://github.com/danielh325/TB-CNN-model.git
 cd TB-CNN-model
+pip install -r requirements.txt
 jupyter notebook FII_NX3Intl_Eunchan_Hwang.ipynb
 ```
 
-The datasets are not included. Download them separately and update the paths in the notebook.
+Some cells use Kaggle paths (`/kaggle/input`, `/kaggle/working`). Change those to your own folders outside Kaggle.
 
-## Project structure
+## Data
 
-```
-FII_NX3Intl_Eunchan_Hwang.ipynb   training, external validation and single-image inference
-CITATION.cff                      how to cite this work
-```
+The notebook downloads these with `kagglehub`. Please follow each dataset's terms.
+
+| Dataset | Used for |
+|---|---|
+| [TB Chest X-ray Database](https://www.kaggle.com/datasets/tawsifurrahman/tuberculosis-tb-chest-xray-dataset) | Training and internal test (3,500 normal, 700 TB) |
+| [Chest X-ray collection with Shenzhen TB images](https://www.kaggle.com/datasets/jtiptj/chest-xray-pneumoniacovid19tuberculosis) | External test 1 |
+| [TB Chest X-rays, Pakistan](https://www.kaggle.com/datasets/yasserhessein/tuberculosis-chest-x-rays-images) | External test 2 (514 normal, 2,494 TB) |
 
 ## Limitations
 
-- The outputs saved in the notebook come from separate runs, so they do not match the published numbers exactly.
-- Results cover two external sites. Research code, not for clinical use.
+- **The saved notebook run is not the published run.** Its accuracy, its AUC and its Shenzhen image counts differ from the paper. Compare both before building on the accuracy gain.
+- **Decision thresholds differ between tests in the notebook:** 0.9 for both models on Shenzhen, and 0.5 (baseline) against 0.3 (MixStyle) on Pakistan. Accuracy depends on that choice.
+- Two external sites. Research code, not for clinical use.
+
+## Citation
+
+```bibtex
+@inproceedings{hwang2026mixstyle,
+  author       = {Hwang, Eunchan},
+  title        = {Domain Generalization of Tuberculosis Detection in Chest X-Rays through MixStyle and Multi-Layer Augmentation},
+  booktitle    = {Proceedings of the 1st International Online Conference on Diagnostics},
+  year         = {2026},
+  month        = sep,
+  organization = {MDPI},
+  address      = {Basel, Switzerland},
+  url          = {https://sciforum.net/paper/33925}
+}
+```
+
+## Acknowledgements
+
+MixStyle comes from [Zhou et al., ICLR 2021](https://arxiv.org/abs/2104.02008). Thanks to the authors of the public datasets above.
+
+## License
+
+No license has been chosen for this code yet, so please ask before reusing it.
+
+## Contact
+
+Questions and bug reports are welcome in [Issues](https://github.com/danielh325/TB-CNN-model/issues), or email [eunchan.hwang@duke.edu](mailto:eunchan.hwang@duke.edu). If this work helps yours, a star helps other people find it.
 
 ---
 
@@ -76,6 +115,6 @@ CITATION.cff                      how to cite this work
 
 **Eunchan (Daniel) Hwang** · BME + CS at Duke
 
-[Portfolio](https://danielh325.github.io/eunchan/) · [GitHub](https://github.com/danielh325) · [LinkedIn](https://www.linkedin.com/in/eunchan-hwang) · [Google Scholar](https://scholar.google.com/citations?user=YrZVmdQAAAAJ) · [Email](mailto:eunchan.hwang@duke.edu)
+[Portfolio](https://eunchan.dev) · [GitHub](https://github.com/danielh325) · [LinkedIn](https://www.linkedin.com/in/eunchan-hwang) · [Google Scholar](https://scholar.google.com/citations?user=YrZVmdQAAAAJ) · [Email](mailto:eunchan.hwang@duke.edu)
 
 </div>

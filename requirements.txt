@@ -1,0 +1,12 @@
+tensorflow
+kagglehub
+pandas
+openpyxl
+numpy
+scikit-learn
+matplotlib
+seaborn
+opencv-python
+Pillow
+gradio
+notebook

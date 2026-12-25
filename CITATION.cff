@@ -1,13 +1,28 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
+message: "If you use this work, please cite it as below."
 type: software
-title: "Domain Generalization for Tuberculosis Detection on Chest X-rays"
+title: "Domain Generalization of Tuberculosis Detection in Chest X-Rays through MixStyle and Multi-Layer Augmentation"
+version: 1.0.0
+date-released: 2026-12-25
 authors:
   - family-names: Hwang
     given-names: Eunchan
+    orcid: "https://orcid.org/0009-0001-1444-4169"
 repository-code: "https://github.com/danielh325/TB-CNN-model"
 keywords:
   - "tuberculosis"
   - "chest X-ray"
   - "domain generalization"
   - "deep learning"
+preferred-citation:
+  type: conference-paper
+  title: "Domain Generalization of Tuberculosis Detection in Chest X-Rays through MixStyle and Multi-Layer Augmentation"
+  authors:
+    - family-names: Hwang
+      given-names: Eunchan
+      orcid: "https://orcid.org/0009-0001-1444-4169"
+  collection-title: "Proceedings of the 1st International Online Conference on Diagnostics"
+  year: 2026
+  publisher:
+    name: "MDPI"
+  url: "https://sciforum.net/paper/33925"
