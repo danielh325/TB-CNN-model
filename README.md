@@ -11,6 +11,7 @@ Duke University
 <a href="https://doi.org/10.2139/ssrn.5644210"><img alt="Preprint: SSRN 5644210" src="https://img.shields.io/badge/Preprint-SSRN%205644210-B31B1B?style=flat-square"></a>
 <a href="https://colab.research.google.com/github/danielh325/TB-CNN-model/blob/main/FII_NX3Intl_Eunchan_Hwang.ipynb"><img alt="Colab: Open notebook" src="https://img.shields.io/badge/Colab-Open%20notebook-F9AB00?style=flat-square&logo=googlecolab&logoColor=white"></a>
 <a href="https://github.com/danielh325/TB-CNN-model/releases/tag/v1.0.0"><img alt="Code: v1.0.0" src="https://img.shields.io/badge/Code-v1.0.0-2E7D32?style=flat-square&logo=github&logoColor=white"></a>
+<a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-6A1B9A?style=flat-square"></a>
 
 </div>
 
@@ -94,7 +95,7 @@ MixStyle comes from [Zhou et al., ICLR 2021](https://arxiv.org/abs/2104.02008). 
 
 ## License
 
-No license has been chosen for this code yet, so please ask before reusing it.
+The code is released under the [MIT License](LICENSE).
 
 ## Contact
 
