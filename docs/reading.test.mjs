@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shrink, smooth, outline, zone, rank, likeness, atCutoff, draftNote, patch, square, paint, shared, patchText, SIDE } from './reading.js';
+import { shrink, smooth, outline, zone, rank, likeness, atCutoff, draftNote, patch, square, paint, shared, suspicion, patchText, SIDE } from './reading.js';
+import { lungs, resize, even, CROP } from './lungs.js';
 
 test('shrinking keeps a flat picture flat and the average brightness', () => {
   assert.ok(shrink(new Float32Array(500 * 300).fill(90), 500, 300).every((v) => Math.abs(v - 90) < .01));
@@ -15,6 +16,10 @@ test('a mark sits where the model looked', () => {
   assert.ok([...ends.values()].every((n) => n % 2 === 0), 'the outline closes');
 });
 test('sides are the patient’s sides', () => { assert.equal(zone(spot(1, 1), 72), 'right upper zone'); assert.equal(zone(spot(5, 5), 72), 'left lower zone'); assert.equal(zone(spot(3, 3), 72), 'central mid zone'); });
+test('both lungs are named when both are marked', () => {
+  const two = (a, b, v) => { const m = new Float32Array(144); m[a] = 1; m[b] = v; return zone(smooth(m, 72), 72, [0, 0, 1, 1]); };
+  assert.equal(two(1 * 12 + 2, 1 * 12 + 9, .9), 'both upper zones'); assert.equal(two(1 * 12 + 2, 10 * 12 + 9, .9), 'right upper and left lower zones'); assert.equal(two(1 * 12 + 2, 1 * 12 + 9, .3), 'right upper zone');
+});
 test('rank reads between the measured points', () => { const at = [0, 50, 100], s = [.1, .2, .6]; assert.equal(rank(.05, s, at), 0); assert.equal(rank(.2, s, at), 50); assert.ok(Math.abs(rank(.4, s, at) - 75) < 1e-9); assert.equal(rank(.9, s, at), 100); });
 test('likeness is 1 for the typical chest and 0 for something unrelated', () => { assert.ok(Math.abs(likeness([3, 4], [.6, .8]) - 1) < 1e-9); assert.ok(Math.abs(likeness([4, -3], [.6, .8])) < 1e-9); });
 test('a stricter cut-off never finds more people', async () => {
@@ -27,12 +32,36 @@ test('the note never calls a low score healthy', () => {
   const high = draftNote({ name: 'a.png', tb: 88, cut: 50, stand: [{ name: 'Nodule', where: 'left mid zone' }], quiet: [] }); assert.match(high, /sputum test/); assert.match(high, /nodule \(left mid zone\)/); assert.doesNotMatch(high, /undefined/);
 });
 test('the patch hides the outlined area and nothing else', () => {
-  const field = spot(1, 1), p = patch(field, 72), small = Float32Array.from({ length: SIDE * SIDE }, (_, i) => i % 200), out = paint(small, p), size = (m) => m.reduce((a, b) => a + b, 0);
+  const field = spot(1, 1), p = patch(field, 72), small = Float32Array.from({ length: SIDE * SIDE }, (_, i) => i % 200), out = paint(small, p, [0, 0, 1, 1]), size = (m) => m.reduce((a, b) => a + b, 0);
   assert.ok(size(p) > 500 && p[48 * SIDE + 48] === 1 && p[150 * SIDE + 150] === 0); out.forEach((v, i) => { if (!p[i]) assert.equal(v, small[i]); }); assert.equal(new Set([...out].filter((_, i) => p[i])).size, 1);
   const flip = patch(field, 72, { flip: true }); assert.equal(size(flip), size(p)); assert.equal(flip[48 * SIDE + SIDE - 49], 1); assert.equal(shared(flip, p), 0); assert.equal(shared(p, p), 1);
   assert.equal(patch(field, 72, { dx: .5, dy: .25 })[(48 + 56) * SIDE + 48 + 112], 1);
 });
-test('49 squares leave no part of the picture untested', () => { const seen = new Uint8Array(SIDE * SIDE); for (let i = 0; i < 49; i++) square(i).forEach((v, p) => { seen[p] |= v; }); assert.ok(seen.every(Boolean)); assert.equal(square(24).reduce((a, b) => a + b, 0), 48 * 48); });
+const BOX = [.2, .1, .8, .9]; // where the lungs are in this made-up picture: top, left, bottom, right
+test('25 squares leave no part of the lungs untested', () => {
+  const seen = new Uint8Array(SIDE * SIDE), at = (v) => Math.round(v * SIDE); for (let i = 0; i < 25; i++) square(i, 5, BOX).forEach((v, p) => { seen[p] |= v; });
+  for (let y = at(.21); y < at(.79); y++) for (let x = at(.11); x < at(.89); x++) assert.ok(seen[y * SIDE + x], `${x} ${y}`);
+  assert.equal(seen[5 * SIDE + 5], 0);
+});
+test('a map of the lungs lands on the right spot of the whole picture', () => {
+  const m = new Float32Array(144).fill(-8); m[2 * 12 + 9] = 6; const field = smooth(suspicion(m), 72, BOX), i = field.indexOf(Math.max(...field));
+  assert.ok(Math.abs((i % 72 + .5) / 72 - (.1 + .8 * 9.5 / 12)) < .02 && Math.abs((Math.floor(i / 72) + .5) / 72 - (.2 + .6 * 2.5 / 12)) < .02); assert.equal(zone(field, 72, BOX), 'left upper zone');
+  field.forEach((v, p) => { if (Math.floor(p / 72) / 72 < .18 || (p % 72) / 72 > .91) assert.equal(v, 0); });
+});
+test('hiding a spot greys the same spot in the crop the model reads', () => {
+  const crop = Float32Array.from({ length: CROP * CROP }, (_, i) => i % 200), out = paint(crop, square(0, 5, BOX), BOX), changed = out.reduce((s, v, i) => s + (v !== crop[i]), 0) / out.length;
+  assert.ok(Math.abs(changed - (1.25 / 5) ** 2) < .01, String(changed)); assert.notEqual(out[3 * CROP + 3], crop[3 * CROP + 3]); assert.equal(out[200 * CROP + 200], crop[200 * CROP + 200]);
+});
+test('the lung crop keeps to the box, and survives a tiny or flat picture', () => {
+  const w = 400, h = 300, grey = Float32Array.from({ length: w * h }, (_, i) => { const x = (i % w) / w, y = Math.floor(i / w) / h; return x < .1 || x > .9 || y < .2 || y > .8 ? 255 : x < .5 ? 40 : 160; });
+  const out = lungs(grey, w, h, BOX), row = out.subarray(168 * CROP, 169 * CROP); assert.equal(out.length, CROP * CROP); assert.ok(row[60] < row[270], 'left is darker'); assert.ok(Math.abs(row[60] - row[100]) < 3, 'flat areas stay flat');
+  for (const [a, b] of [[12, 9], [336, 336]]) assert.ok(lungs(new Float32Array(a * b).fill(90), a, b, [0, 0, 1, 1]).every((v) => v >= 0 && v <= 255));
+});
+test('resizing keeps the average, and evening out keeps the order of light and dark', () => {
+  const ramp = Float32Array.from({ length: 300 * 200 }, (_, i) => i % 300), mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  assert.ok(Math.abs(mean(resize(ramp, 300, 200, 100, 70)) - 149.5) < .1); assert.ok(Math.abs(mean(resize(ramp, 300, 200, 600, 400)) - 149.5) < .5);
+  const px = Uint8Array.from({ length: 64 * 64 }, (_, i) => (i % 64) * 4), out = even(px, 64, 64); assert.ok(out[32 * 64 + 5] < out[32 * 64 + 30] && out[32 * 64 + 30] < out[32 * 64 + 60]);
+});
 test('the check says plainly when hiding the mark changes nothing', () => {
   assert.match(patchText({ base: 96, score: 60, other: 90 }), /falls from 96 to 60.*other side gives 90/); assert.match(patchText({ base: 96, score: 94 }), /barely changes/); assert.match(patchText({ base: 70, score: 80 }), /do not trust/); assert.doesNotMatch(patchText({ base: 96, score: 94 }), /undefined|other side/);
 });

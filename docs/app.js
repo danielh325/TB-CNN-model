@@ -1,11 +1,13 @@
-import { shrink, smooth, zone, rank, likeness, atCutoff, draftNote, patch, square, paint, average, shared, patchText } from './reading.js';
+import './cores.js';
+import { shrink, smooth, suspicion, zone, rank, likeness, atCutoff, draftNote, patch, square, paint, average, shared, patchText } from './reading.js';
+import { lungs } from './lungs.js';
 import { open } from './files.js';
 import { get, run, watch } from './models.js';
 import { Viewer } from './viewer.js';
 import { words } from './words.js';
 import { normal, typical, scale, test, start, samples, about } from './data.js';
 
-const $ = (id) => document.getElementById(id), N = 72, STANDS_OUT = 99, LIKE_A_CHEST = .55, COLOURFUL = 12;
+const $ = (id) => document.getElementById(id), N = 72, SPOTS = 5, STANDS_OUT = 99, LIKE_A_CHEST = .55, COLOURFUL = 12;
 const studies = []; let current = null, cut = start, mark = null, cover = null; // cover: the grey patch, when it is on
 const view = new Viewer($('film'), $('marks'), (v) => {
   const { width, height } = v.study.canvas;
@@ -14,13 +16,12 @@ const view = new Viewer($('film'), $('marks'), (v) => {
 }, (dx, dy) => moveCover(dx, dy));
 
 // ---- reading -----------------------------------------------------------
-const toOdds = (p) => { const q = Math.min(1 - 1e-6, Math.max(1e-6, p)); return Math.log(q / (1 - q)); };
 const toScore = (odds) => Math.round(100 / (1 + Math.exp(-(odds - scale.mid) / scale.spread)));
 
-function findings(out) {
+function findings(out, box) {
   return normal.names.map((key, i) => {
     const field = smooth(out.map.subarray(49 * i, 49 * i + 49), N), [name, about] = words[key];
-    return { name, about, field, n: N, label: name, where: zone(field, N), rank: rank(out.score[i], normal.scores[i], normal.at) };
+    return { name, about, field, n: N, label: name, where: zone(field, N, box), rank: rank(out.score[i], normal.scores[i], normal.at) };
   }).sort((a, b) => b.rank - a.rank);
 }
 
@@ -29,38 +30,39 @@ async function read(study) {
   study.busy = true; study.error = null; if (study === current) render();
   try {
     study.small ??= shrink(study.grey, study.canvas.width, study.canvas.height);
-    // the findings model also tells whether this is a chest X-ray at all, so it goes first for people's own pictures
-    if (study.sample) study.tb ??= await readTb(study);
-    if (study === current) { mark ??= pickMark(study); render(); }
-    const out = await run('findings', study.small);
+    // the findings model also tells where the lungs are, and whether this is a chest X-ray at all
+    const out = await run('findings', study.small); study.box ??= lungBox(out.box);
     const like = likeness(out.summary, typical);
     study.odd = !study.sample && (like < LIKE_A_CHEST || study.colour > COLOURFUL);
-    study.tb ??= await readTb(study);
-    study.findings = findings(out);
+    study.tb ??= toTb(study, await run('tb', cropOf(study)));
+    study.findings = findings(out, study.box);
   } catch (e) { console.error(e); study.error = 'The reading did not finish. Check your connection and try again.'; }
   study.busy = false;
   if (study === current) { mark ??= pickMark(study); render(); }
 }
-async function readTb(study) {
-  const out = await run('tb', study.small), odds = toOdds(out.score[0]), evidence = toMark(out.map);
+/** A picture without clear lungs is read whole. */
+const lungBox = ([top, left, bottom, right]) => (bottom - top > .2 && right - left > .2 ? [top, left, bottom, right] : [0, 0, 1, 1]);
+const cropOf = (study) => study.crop ??= lungs(study.grey, study.canvas.width, study.canvas.height, study.box);
+function toTb(study, { score: [odds], map }) {
+  const evidence = toMark(suspicion(Float32Array.from(map)), study.box);
   return { odds, score: toScore(odds), n: N, map: 'evidence', maps: { evidence }, ...evidence };
 }
-function toMark(map) { const field = smooth(map, N), where = zone(field, N); return { field, where, label: `TB, ${where}` }; }
+function toMark(map, box) { const field = smooth(map, N, box), where = zone(field, N, box); return { field, where, label: `TB, ${where}` }; }
 
 // ---- checking the mark -------------------------------------------------
-const oddsWith = async (study, mask) => toOdds((await run('tb', paint(study.small, mask))).score[0]);
+const oddsWith = async (study, mask) => (await run('tb', paint(cropOf(study), mask, study.box))).score[0];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Hide one spot at a time, 49 in all, and map how far the score falls. */
+/** Hide one spot of the lungs at a time and map how far the score falls. */
 async function mapByCovering(study) {
-  const { tb } = study, map = new Float32Array(49);
+  const { tb, box } = study, map = new Float32Array(SPOTS ** 2);
   try {
-    for (tb.spot = 0; tb.spot < 49; tb.spot++) {
+    for (tb.spot = 0; tb.spot < map.length; tb.spot++) {
       if (study !== current) tb.map = 'evidence'; // left half way: fall back to the map that is ready
       if (tb.map !== 'cover') return;
-      render(); map[tb.spot] = tb.odds - await oddsWith(study, square(tb.spot));
+      render(); map[tb.spot] = tb.odds - await oddsWith(study, square(tb.spot, SPOTS, box));
     }
-    tb.maps.cover = toMark(map);
+    tb.maps.cover = toMark(map, box);
     if (tb.map === 'cover') Object.assign(tb, tb.maps.cover);
   } catch (e) { console.error(e); tb.map = 'evidence'; tb.failed = true; } finally { tb.spot = null; }
   if (study === current) render();
@@ -87,11 +89,12 @@ function moveCover(dx, dy) {
   if (!cover) return; const { field, n } = current.tb, i = field.indexOf(Math.max(...field)), x = (i % n) / n, y = Math.floor(i / n) / n;
   cover.dx = Math.min(1 - x, Math.max(-x, cover.dx + dx)); cover.dy = Math.min(1 - y, Math.max(-y, cover.dy + dy)); render(); scoreCover();
 }
+const the = (where) => (where.startsWith('both') ? where : `the ${where}`);
 function renderCheck(tb) {
   for (const r of document.getElementsByName('map')) r.checked = r.value === tb.map;
   const { evidence, cover: covered } = tb.maps, mapping = tb.spot != null && tb.map === 'cover';
-  $('map-text').textContent = tb.failed ? 'That did not finish. Try again.' : mapping ? `Hiding one spot at a time and scoring again, ${tb.spot + 1} of 49.`
-    : `${tb.map === 'cover' ? 'How far the score falls when each spot is hidden.' : 'How much each spot added to the score.'}${!covered ? '' : covered.where === evidence.where ? ` Both maps point to the ${evidence.where}.` : ` Evidence points to the ${evidence.where}, the cover test to the ${covered.where}.`}`;
+  $('map-text').textContent = tb.failed ? 'That did not finish. Try again.' : mapping ? `Hiding one spot at a time and scoring again, ${tb.spot + 1} of ${SPOTS ** 2}.`
+    : `${tb.map === 'cover' ? 'How far the score falls when each spot is hidden.' : 'How suspicious each spot looks to the model.'}${!covered ? '' : covered.where === evidence.where ? ` Both maps point to ${the(evidence.where)}.` : ` Evidence points to ${the(evidence.where)}, the cover test to ${the(covered.where)}.`}`;
   $('patch').disabled = mapping; $('patch').setAttribute('aria-pressed', !!cover);
   $('now').hidden = !cover; $('now').replaceChildren(make('b', { textContent: cover?.score ?? '…' }), `was ${tb.score}`);
   $('patch-text').textContent = cover ? patchText({ base: tb.score, ...cover }) : '';
@@ -101,11 +104,11 @@ const pickMark = (study) => (study.odd && !study.forced ? null : study.tb && stu
 
 // ---- page --------------------------------------------------------------
 const make = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
-const progress = {};
-watch((kind, share) => { progress[kind] = share; busy(); });
+let share = 0;
+watch((s) => { share = s; busy(); });
 function busy() {
-  const share = ((progress.tb || 0) + (progress.findings || 0)) / 2, el = $('busy'), on = current && current.busy;
-  el.textContent = !on ? '' : share < 1 ? `Getting the models ready, ${Math.round(share * 100)}%. This happens once.` : 'Reading the X-ray…';
+  const el = $('busy'), on = current && (current.busy || (cover?.busy && share < 1) || (current.tb?.spot != null && share < 1));
+  el.textContent = !on ? '' : share < 1 ? `Getting the model ready, ${Math.round(share * 100)}%. This happens once.` : 'Reading the X-ray…';
   el.style.setProperty('--done', `${share * 100}%`);
 }
 
@@ -142,7 +145,7 @@ function render() {
     $('quiet').replaceChildren(...rest.map((f) => make('li', {}, f.name, make('span', { textContent: `higher than ${Math.floor(f.rank)}%` }))));
     if (tb) $('note-text').value = draftNote({ name: s.name, tb: tb.score, cut, stand: out, quiet: rest });
   }
-  const mapping = tb && tb.map === 'cover' && tb.spot != null && !calm.matches, mask = cover ? coverAt(tb, cover) : mapping ? square(tb.spot) : null;
+  const mapping = tb && tb.map === 'cover' && tb.spot != null && !calm.matches, mask = cover ? coverAt(tb, cover) : mapping ? square(tb.spot, SPOTS, s.box) : null;
   view.point(cover?.dx || cover?.dy || mapping ? null : mark, mask, mask && average(s.small));
   $('marks').setAttribute('aria-label', `Chest X-ray, ${s.name}.${mark ? ` Marked: ${mark.label}.` : ''} Arrow keys move ${cover ? 'the patch' : 'it'}, plus and minus zoom.`);
 }
@@ -193,6 +196,7 @@ $('about-text').innerHTML = about; // our own text from data.js, never a visitor
 
 // ---- start -------------------------------------------------------------
 for (const s of samples) {
-  const res = await fetch(s.file), picture = await open(new File([await res.blob()], s.file, { type: 'image/jpeg' })), study = { name: s.name, sample: s, ...picture };
+  const res = await fetch(s.file), picture = await open(new File([await res.blob()], s.file, { type: 'image/jpeg' })), study = { name: s.name, sample: s, box: s.box, ...picture };
+  study.tb = toTb(study, s); // read ahead of time by the same model, so the big download waits until it is needed
   add(study); if (!current) { select(study); get('findings').catch(() => {}); }
 }

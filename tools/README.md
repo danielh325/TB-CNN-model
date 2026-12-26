@@ -1,22 +1,25 @@
 # How the model on the page was made
 
-Run these from this folder, in this order. They expect the two Kaggle datasets from the main README unpacked here (`kaggle_tb/`, `kaggle_pk/`) and the DenseNet weights from TorchXRayVision in `weights/`. Step 5 also wants a folder `other_pictures/` with any pictures that are not chest X-rays. Written for a Mac with Apple silicon. On other machines change `mps` to `cuda`.
+Run these from this folder, in this order. Written for a Mac with Apple silicon. On other machines change `mps` to `cuda`.
+
+**You need:** `tbx/TBX11K.zip` from [TBX11K](https://mmcheng.net/tb/), with its box files in `boxes/`. The two Kaggle datasets from the main README, unpacked as `kaggle_tb/` and `kaggle_pk/`. `ticr/TICR.tar.gz` from [TICR](https://www2.fc.unesp.br/~clayton.pereira/datasets/TICR/). [RAD-DINO](https://huggingface.co/microsoft/rad-dino) in `raddino/`, and the DenseNet weights from TorchXRayVision in `weights/`. Step 6 also wants a folder `other_pictures/` with any pictures that are not chest X-rays.
 
 | Step | Script | What it does |
 |---|---|---|
-| 1 | `cache_pictures.py` | Shrinks every X-ray to 224 × 224 |
-| 2 | `outline_lungs.py` | Outlines the lungs, needed for training and for the checks |
-| 3 | `train.py chest 1 6` | Trains the TB model |
-| 4 | `export.py findings`, `export.py tb chest` | Makes the two browser models |
-| 5 | `reference_scores.py`, `normal_ranges.py` | Finds the normal range of the 18 findings |
-| 6 | `results.py chest` | Tests on Pakistan and sets the 0 to 100 score |
-| 7 | `make_page_data.py` | Writes `docs/data.js` and the sample cases |
+| 1 | `cache_pictures.py`, `index_tbx11k.py`, `unpack_brazil.py` | Lists the X-rays and their labels |
+| 2 | `prepare.py <name>`, once per source | Outlines the lungs and cuts each X-ray down to them |
+| 3 | `rad.py`, `features.py <names>`, `first_fit.py` | Checks the graphics chip gives the same answers as the processor, then fits a first simple model on RAD-DINO’s features |
+| 4 | `train_big.py 1200 6 a` | Tunes RAD-DINO on the doctors’ boxes in TBX11K |
+| 5 | `lung_box.py`, `export.py`, `export_big.py cells-a-1200.pt` | Teaches the findings model to find the lungs, then makes the two browser models |
+| 6 | `reference_scores.py`, `normal_ranges.py` | Finds the normal range of the 18 findings |
+| 7 | `page_crops.py <names>`, `page_scores.py 0 1 <names>`, `page_scores.py join` | Scores every test X-ray the way the page does, with the file the page downloads |
+| 8 | `outside.py cells-a-1200.pt`, `results.py web cells-a-1200` | Sets the cut-off, then measures each outside place once |
+| 9 | `marks.py out-cells-a-1200.npz`, `page_checks.py 0 1`, `page_checks.py report` | Compares the marks with the doctors’ boxes |
+| 10 | `controls.py cells-a-1200.pt` | Repeats the test on blurred, darker, noisy and turned copies, and with the lungs hidden |
+| 11 | `samples.py`, `make_page_data.py web cells-a-1200`, `chart.py web` | Writes `docs/data.js` and the chart |
 
-Checks on the maps, after step 6:
+**What was kept apart.** Only the training part of TBX11K taught the TB model. TBX11K validation and three sources in the Kaggle TB database picked the settings and the cut-off. Shenzhen, Montgomery, Delhi, Pakistan and Brazil did neither. They did play one part: a smaller model for the page was dropped after it scored worse on them.
 
-| Script | Question |
-|---|---|
-| `check_lungs.py chest` | Does the model read the lungs? |
-| `compare_maps.py chest 32`, then `compare_table.py chest 32` | Which of seven maps finds what matters to the score? |
-| `cover_test.py chest 100` | How far does the score fall when the outlined area is covered? |
-| `covers.py chest 40`, `healthy_swap.py chest 40` | Does the answer depend on what the cover looks like? |
+**A trap worth knowing.** On this Mac’s graphics chip, half precision garbled the resizing of RAD-DINO’s position table, and the first model trained that way failed on the outside X-rays. `rad.py` now computes the table on the processor and checks the result.
+
+`pool.py`, `cells.py` and `report.py` are shared helpers.

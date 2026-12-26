@@ -1,6 +1,6 @@
 // Everything that turns pixels and model outputs into a reading. No page code here, so it can be tested on its own.
 export const SIDE = 224;
-const LEVEL = .55, PATCH = 48; // how strong a spot must be to be outlined; the side of the cover map's patch, in pixels
+const LEVEL = .55, WHOLE = [0, 0, 1, 1], USUAL = [.1, .1, .85, .9]; // how strong a spot must be to be outlined; a box is top, left, bottom, right, as shares of the picture; where lungs usually are
 
 /** Shrink a grey picture to 224 x 224 the way the training images were (Pillow's bilinear filter). */
 export function shrink(grey, w, h) {
@@ -16,13 +16,14 @@ export function shrink(grey, w, h) {
   return out;
 }
 
-/** Smooth the model's 7 x 7 map to n x n, from 0 to 1. Only parts that raise the score count. */
-export function smooth(map, n = 72) {
-  const g = 7, out = new Float32Array(n * n), w = Array.from({ length: n }, (_, i) => {
-    const k = Array.from({ length: g }, (_, c) => Math.exp(-(((i + .5) / n * g - c - .5) ** 2) / (2 * .55 ** 2))), s = k.reduce((a, b) => a + b, 0); return k.map((v) => v / s);
-  });
+/** Smooth a model's square map to n x n over the whole picture, from 0 to 1. The map covers `box`; only parts above zero count. */
+export function smooth(map, n = 72, [top0, left, bottom, right] = WHOLE) {
+  const g = Math.sqrt(map.length), out = new Float32Array(n * n), plan = (from, to) => Array.from({ length: n }, (_, i) => {
+    const u = ((i + .5) / n - from) / (to - from) * g; if (u < 0 || u > g) return new Array(g).fill(0);
+    const k = Array.from({ length: g }, (_, c) => Math.exp(-((u - c - .5) ** 2) / (2 * .55 ** 2))), s = k.reduce((a, b) => a + b, 0); return k.map((v) => v / s);
+  }), rows = plan(top0, bottom), cols = plan(left, right);
   let top = 1e-9;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let r = 0; r < g; r++) for (let c = 0; c < g; c++) s += w[y][r] * w[x][c] * Math.max(0, map[r * g + c]); top = Math.max(top, out[y * n + x] = s); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let r = 0; r < g; r++) for (let c = 0; c < g; c++) s += rows[y][r] * cols[x][c] * Math.max(0, map[r * g + c]); top = Math.max(top, out[y * n + x] = s); }
   return out.map((v) => v / top);
 }
 
@@ -44,14 +45,19 @@ export function patch(field, n, { dx = 0, dy = 0, flip = false } = {}) {
     return x >= 0 && y >= 0 && x < n && y < n && field[y * n + x] > LEVEL ? 1 : 0;
   });
 }
-/** A square patch on spot i of the model's 7 x 7 grid. */
-export function square(i) {
-  const at = (v, c) => Math.abs(v + .5 - (c * 32 + 16)) < PATCH / 2;
-  return Uint8Array.from({ length: SIDE * SIDE }, (_, p) => +(at(p % SIDE, i % 7) && at(Math.floor(p / SIDE), Math.floor(i / 7))));
+/** A patch on spot i of a g x g grid over the lungs, half as big again as the spot. */
+export function square(i, g, [top, left, bottom, right]) {
+  const at = (v, c, from, to) => Math.abs(((v + .5) / SIDE - from) / (to - from) * g - c - .5) < .75;
+  return Uint8Array.from({ length: SIDE * SIDE }, (_, p) => +(at(p % SIDE, i % g, left, right) && at(Math.floor(p / SIDE), Math.floor(i / g), top, bottom)));
 }
 export const average = (small) => small.reduce((a, b) => a + b, 0) / small.length;
-/** Paint the patch flat, in the picture's average grey. */
-export function paint(small, mask) { const grey = average(small); return small.map((v, i) => (mask[i] ? grey : v)); }
+/** Paint the patch flat, in average grey, on the lung crop the model reads. The patch is in whole-picture pixels, the crop covers `box`. */
+export function paint(crop, mask, [top, left, bottom, right]) {
+  const grey = average(crop), n = Math.sqrt(crop.length), at = (i, from, to) => Math.min(SIDE - 1, Math.floor((from + (i + .5) / n * (to - from)) * SIDE)), xs = Array.from({ length: n }, (_, i) => at(i, left, right));
+  return crop.map((v, i) => (mask[at(Math.floor(i / n), top, bottom) * SIDE + xs[i % n]] ? grey : v));
+}
+/** The TB model's patch scores, as a share from 0 to 1. Shifted by one, which matched doctors' boxes best on TBX11K validation. */
+export const suspicion = (map) => map.map((v) => 1 / (1 + Math.exp(1 - v)));
 /** Share of patch a that lies on patch b. */
 export const shared = (a, b) => a.reduce((s, v, i) => s + (v & b[i]), 0) / Math.max(1, a.reduce((s, v) => s + v, 0));
 
@@ -64,10 +70,13 @@ export function patchText({ base, score, other, moved }) {
   return `${change}${other == null ? '' : ` The same patch on the other side gives ${other}.`} Drag the patch to try another spot.`;
 }
 
-/** Where the map peaks, in the words of a report. Assumes the usual view: the patient's right is on the left. */
-export function zone(field, n) {
-  const i = field.indexOf(Math.max(...field)), x = (i % n) / n, y = Math.floor(i / n) / n;
-  return `${x > .43 && x < .57 ? 'central' : x < .5 ? 'right' : 'left'} ${y < .38 ? 'upper' : y < .6 ? 'mid' : 'lower'} zone`;
+/** Where the map peaks, in the words of a report. Names both lungs when both are marked. Assumes the usual view: the patient's right is on the left. */
+export function zone(field, n, [top, left, bottom, right] = USUAL) {
+  const across = (i) => ((i % n + .5) / n - left) / (right - left), sides = { right: (x) => x <= .42, central: (x) => x > .42 && x < .58, left: (x) => x >= .58 };
+  const [at, other] = Object.entries(sides).map(([side, is]) => { let i = -1; field.forEach((v, p) => { if (is(across(p)) && (i < 0 || v > field[i])) i = p; }); return { side, i, v: field[i] }; }).sort((a, b) => b.v - a.v).filter((s, k, [first]) => !k || (first.side !== 'central' && s.side !== 'central'));
+  const height = ({ i }) => { const y = ((Math.floor(i / n) + .5) / n - top) / (bottom - top); return y < 1 / 3 ? 'upper' : y < 2 / 3 ? 'mid' : 'lower'; };
+  if (!(other?.v > LEVEL)) return `${at.side} ${height(at)} zone`;
+  return height(at) === height(other) ? `both ${height(at)} zones` : `${at.side} ${height(at)} and ${other.side} ${height(other)} zones`;
 }
 
 /** Share of normal X-rays, in percent, that score below `score`. */
