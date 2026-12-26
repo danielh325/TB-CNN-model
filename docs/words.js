@@ -1,0 +1,21 @@
+// What each finding is, in one or two plain sentences. Keys are the names the 18-finding model uses.
+export const words = {
+  Atelectasis: ['Atelectasis', 'Part of the lung has lost its air and shrunk.'],
+  Consolidation: ['Consolidation', 'Air spaces filled with fluid, pus or blood. Active TB can look like this.'],
+  Infiltration: ['Infiltration', 'A hazy patch, often infection or fluid. A loose term that many radiologists avoid.'],
+  Pneumothorax: ['Pneumothorax', 'Air between the lung and the chest wall. A large one is an emergency.'],
+  Edema: ['Edema', 'Fluid in the lungs, often from heart failure.'],
+  Emphysema: ['Emphysema', 'Damaged, over-filled air sacs, most often from smoking.'],
+  Fibrosis: ['Fibrosis', 'Scarring in the lung. It can remain after healed TB.'],
+  Effusion: ['Pleural effusion', 'Fluid around the lung. TB is one of several causes.'],
+  Pneumonia: ['Pneumonia', 'Infection in the lung. An X-ray cannot say which germ.'],
+  Pleural_Thickening: ['Pleural thickening', 'Scarring of the lung’s lining. It can follow old TB.'],
+  Cardiomegaly: ['Enlarged heart', 'The heart looks wide. It can look falsely wide when the picture is taken from the front, as in bedside X-rays.'],
+  Nodule: ['Nodule', 'A round spot up to 3 cm across.'],
+  Mass: ['Mass', 'A spot larger than 3 cm. It needs follow-up.'],
+  Hernia: ['Hiatal hernia', 'Part of the stomach has moved up into the chest.'],
+  'Lung Lesion': ['Lung lesion', 'Any unusual spot or mass in the lung.'],
+  Fracture: ['Fracture', 'A broken bone, often a rib.'],
+  'Lung Opacity': ['Lung opacity', 'Any part of the lung that looks whiter than it should.'],
+  'Enlarged Cardiomediastinum': ['Wide mediastinum', 'The middle of the chest looks wide.'],
+};

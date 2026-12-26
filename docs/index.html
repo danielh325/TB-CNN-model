@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChestRead: a TB screening demo</title>
+<meta name="description" content="Open a chest X-ray and see a TB score, 18 other findings and where they are. It runs in your browser, so the image never leaves your device. Research demo.">
+<meta property="og:title" content="ChestRead"><meta property="og:type" content="website">
+<meta property="og:description" content="Open a chest X-ray and see a TB score, other findings and where they are. The image never leaves your device.">
+<meta property="og:image" content="https://danielh325.github.io/TB-CNN-model/assets/preview.png">
+<meta name="theme-color" content="#161719">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23161719'/><path d='M7 18c0-7 4-11 9-11s9 4 9 10-4 9-9 9-8-3-8-7' fill='none' stroke='%23ffd21f' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>ChestRead</h1>
+  <p class="demo">Research demo. Not a medical device.</p>
+  <button id="about-open" type="button" class="quiet">How it was tested</button>
+  <label class="open">Open an X-ray<input id="file" type="file" multiple accept="image/png,image/jpeg,image/webp,.dcm,.dicom,application/dicom"></label>
+</header>
+
+<main>
+  <nav class="strip" aria-label="X-rays"><ul id="strip"></ul></nav>
+
+  <section class="light" aria-label="X-ray viewer">
+    <div class="stage">
+      <canvas id="film"></canvas>
+      <canvas id="marks" tabindex="0" role="img" aria-label="Chest X-ray"></canvas>
+      <p id="corner" class="corner"></p>
+      <p id="now" class="now" aria-hidden="true" hidden></p>
+      <p class="drop" aria-hidden="true">Drop the X-ray here</p>
+    </div>
+    <div class="tools" role="toolbar" aria-label="Viewer tools">
+      <div class="set"><button type="button" id="out" aria-label="Zoom out" title="Zoom out (−)">−</button><button type="button" id="in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" id="reset" title="Start over (0)">Reset</button></div>
+      <label class="slide">Brightness<input id="bright" type="range" min="0.4" max="2" step="0.02" value="1"></label>
+      <label class="slide">Contrast<input id="contrast" type="range" min="0.4" max="2.5" step="0.02" value="1"></label>
+      <button type="button" id="invert" aria-pressed="false" title="Invert (I)">Invert</button>
+      <fieldset class="set marks"><legend>Marks</legend>
+        <label><input type="radio" name="style" value="outline" checked>Outline</label><label><input type="radio" name="style" value="heat">Heat</label><label><input type="radio" name="style" value="off">Off</label></fieldset>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="Reading">
+    <p id="busy" class="busy" role="status"></p>
+    <div id="problem" class="problem" role="alert" hidden></div>
+
+    <section id="tb" hidden aria-labelledby="tb-title">
+      <h2 id="tb-title">Tuberculosis</h2>
+      <p class="score"><b id="tb-score"></b><span id="tb-word"></span></p>
+      <div class="gauge"><div id="tb-bar"></div><input id="cut" type="range" min="1" max="99" step="1" aria-label="Cut-off for the TB score"></div>
+      <p id="cut-text" class="fine"></p>
+      <p id="tb-next"></p>
+      <button type="button" id="tb-show" class="quiet">Show where</button>
+      <div id="check" class="check" role="group" aria-labelledby="check-title" hidden>
+        <h3 id="check-title">Check the mark</h3>
+        <fieldset class="set marks"><legend>Map</legend><label><input type="radio" name="map" value="evidence" checked>Evidence</label><label><input type="radio" name="map" value="cover">Cover test</label></fieldset>
+        <p id="map-text" class="fine" role="status"></p>
+        <button type="button" id="patch" aria-pressed="false">Cover the marked area</button>
+        <p id="patch-text" class="fine" role="status"></p>
+      </div>
+      <details id="answer" class="fine" hidden><summary>What was the diagnosis?</summary><p id="answer-text"></p></details>
+    </section>
+
+    <section id="found" hidden aria-labelledby="found-title">
+      <h2 id="found-title">Other findings</h2>
+      <ul id="stand"></ul>
+      <details class="fine"><summary id="quiet-title"></summary><ul id="quiet"></ul></details>
+    </section>
+
+    <section id="note" hidden aria-labelledby="note-title">
+      <h2 id="note-title">Draft note</h2>
+      <textarea id="note-text" rows="11" aria-labelledby="note-title" spellcheck="false"></textarea>
+      <div class="row"><button type="button" id="copy">Copy</button><button type="button" id="print">Print</button><span id="copied" role="status"></span></div>
+    </section>
+    <p class="private">The X-ray stays on this device. Nothing is uploaded.</p>
+  </aside>
+</main>
+
+<dialog id="about" aria-labelledby="about-title">
+  <form method="dialog"><button aria-label="Close">Close</button></form>
+  <h2 id="about-title">How it was tested</h2>
+  <div id="about-text"></div>
+</dialog>
+<script defer src="vendor/dicomParser.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
