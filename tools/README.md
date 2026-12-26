@@ -18,6 +18,8 @@ Run these from this folder, in this order. Written for a Mac with Apple silicon.
 | 10 | `controls.py cells-a-1200.pt` | Repeats the test on blurred, darker, noisy and turned copies, and with the lungs hidden |
 | 11 | `samples.py`, `make_page_data.py web cells-a-1200`, `chart.py web` | Writes `docs/data.js` and the chart |
 
+**To skip the training,** use the two files saved here: `cells-a-1200.pt` holds the changes made to RAD-DINO in step 4, and `box.pt` the lung finder from step 5.
+
 **What was kept apart.** Only the training part of TBX11K taught the TB model. TBX11K validation and three sources in the Kaggle TB database picked the settings and the cut-off. Shenzhen, Montgomery, Delhi, Pakistan and Brazil did neither. They did play one part: a smaller model for the page was dropped after it scored worse on them.
 
 **A trap worth knowing.** On this Mac’s graphics chip, half precision garbled the resizing of RAD-DINO’s position table, and the first model trained that way failed on the outside X-rays. `rad.py` now computes the table on the processor and checks the result.
