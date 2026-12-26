@@ -2,20 +2,23 @@
 
 # Domain Generalization of Tuberculosis Detection in Chest X-Rays through MixStyle and Multi-Layer Augmentation
 
-<a href="https://eunchan.dev"><b>Eunchan Hwang</b></a><br>
-Duke University
+**Training a TB detector to rely less on the look of one hospital’s X-rays**
 
-**1st International Online Conference on Diagnostics, 2026 · MDPI**
+[Eunchan Hwang](https://eunchan.dev), Duke University · 1st International Online Conference on Diagnostics 2026 (MDPI)
 
 <a href="https://sciforum.net/paper/33925"><img alt="Paper: Sciforum" src="https://img.shields.io/badge/Paper-Sciforum-0B4F8A?style=flat-square"></a>
 <a href="https://doi.org/10.2139/ssrn.5644210"><img alt="Preprint: SSRN 5644210" src="https://img.shields.io/badge/Preprint-SSRN%205644210-B31B1B?style=flat-square"></a>
-<a href="https://colab.research.google.com/github/danielh325/TB-CNN-model/blob/main/FII_NX3Intl_Eunchan_Hwang.ipynb"><img alt="Colab: Open notebook" src="https://img.shields.io/badge/Colab-Open%20notebook-F9AB00?style=flat-square&logo=googlecolab&logoColor=white"></a>
-<a href="https://github.com/danielh325/TB-CNN-model/releases/tag/v1.0.0"><img alt="Code: v1.0.0" src="https://img.shields.io/badge/Code-v1.0.0-2E7D32?style=flat-square&logo=github&logoColor=white"></a>
+<a href="https://colab.research.google.com/github/danielh325/TB-CNN-model/blob/main/FII_NX3Intl_Eunchan_Hwang.ipynb"><img alt="Colab: Open notebook" src="https://img.shields.io/badge/Colab-Open%20notebook-F9AB00?style=flat-square"></a>
+<a href="https://github.com/danielh325/TB-CNN-model/releases/tag/v1.0.0"><img alt="Code: v1.0.0" src="https://img.shields.io/badge/Code-v1.0.0-2E7D32?style=flat-square"></a>
 <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-6A1B9A?style=flat-square"></a>
+
+<img src="docs/results.png" alt="Accuracy at two unseen hospitals. Shenzhen: 66% baseline, 89% with MixStyle and augmentation. Pakistan: 71% and 78%." width="85%">
 
 </div>
 
-**In short:** TB detectors often get worse when the hospital or X-ray machine changes. This project trains a DenseNet-121 with MixStyle and image augmentation so it relies less on the look of one site's images. It needs no extra labels.
+**In short:** TB detectors often get worse when the hospital or X-ray machine changes. This project trains a DenseNet-121 with MixStyle and image augmentation, and external accuracy rose **from 66% to 89%** at one site and **from 71% to 78%** at another. It needs no extra labels.
+
+**Built with** Python · TensorFlow · DenseNet-121 · MixStyle · Gradio
 
 ## News
 
@@ -40,10 +43,10 @@ External accuracy, as published in the paper:
 
 ## Method
 
-- **Backbone:** DenseNet-121, pretrained on ImageNet.
-- **MixStyle (p = 0.5, α = 0.3):** mixes channel-wise mean and variance between images after the backbone, during training only.
-- **Augmentation:** horizontal flip, small rotations, zoom, shift, brightness and contrast.
-- **Training:** train the head with the backbone frozen, then unfreeze at a lower learning rate. Class-weighted loss, with a higher penalty for missed TB.
+1. **Backbone:** DenseNet-121, pretrained on ImageNet.
+2. **MixStyle (p = 0.5, α = 0.3):** mixes channel-wise mean and variance between images after the backbone, during training only.
+3. **Augmentation:** horizontal flip, small rotations, zoom, shift, brightness and contrast.
+4. **Training:** train the head with the backbone frozen, then unfreeze at a lower learning rate. Class-weighted loss, with a higher penalty for missed TB.
 
 ## Getting started
 
@@ -68,6 +71,14 @@ The notebook downloads these with `kagglehub`. Please follow each dataset's term
 | [Chest X-ray collection with Shenzhen TB images](https://www.kaggle.com/datasets/jtiptj/chest-xray-pneumoniacovid19tuberculosis) | External test 1 |
 | [TB Chest X-rays, Pakistan](https://www.kaggle.com/datasets/yasserhessein/tuberculosis-chest-x-rays-images) | External test 2 (514 normal, 2,494 TB) |
 
+## Project structure
+
+```
+FII_NX3Intl_Eunchan_Hwang.ipynb   training, external tests and the demo
+requirements.txt                  dependencies
+docs/results.png                  the chart above
+```
+
 ## Limitations
 
 - **The saved notebook run is not the published run.** Its accuracy, its AUC and its Shenzhen image counts differ from the paper. Compare both before building on the accuracy gain.
@@ -89,24 +100,19 @@ The notebook downloads these with `kagglehub`. Please follow each dataset's term
 }
 ```
 
-## Acknowledgements
-
 MixStyle comes from [Zhou et al., ICLR 2021](https://arxiv.org/abs/2104.02008). Thanks to the authors of the public datasets above.
 
 ## License
 
-The code is released under the [MIT License](LICENSE).
-
-## Contact
-
-Questions and bug reports are welcome in [Issues](https://github.com/danielh325/TB-CNN-model/issues), or email [eunchan.hwang@duke.edu](mailto:eunchan.hwang@duke.edu). If this work helps yours, a star helps other people find it.
+[MIT](LICENSE). The datasets belong to their own authors.
 
 ---
 
 <div align="center">
 
-**Eunchan (Daniel) Hwang** · BME + CS at Duke
+Questions or bugs? [Open an issue](https://github.com/danielh325/TB-CNN-model/issues). If this helped you, a star helps others find it.
 
-[Portfolio](https://eunchan.dev) · [GitHub](https://github.com/danielh325) · [LinkedIn](https://www.linkedin.com/in/eunchan-hwang) · [Google Scholar](https://scholar.google.com/citations?user=YrZVmdQAAAAJ) · [Email](mailto:eunchan.hwang@duke.edu)
+**[Eunchan Hwang](https://eunchan.dev)** · BME + CS at Duke<br>
+[GitHub](https://github.com/danielh325) · [LinkedIn](https://www.linkedin.com/in/eunchan-hwang) · [Google Scholar](https://scholar.google.com/citations?user=YrZVmdQAAAAJ) · [Email](mailto:eunchan.hwang@duke.edu)
 
 </div>
