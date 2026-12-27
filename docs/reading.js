@@ -51,6 +51,16 @@ export function square(i, g, [top, left, bottom, right]) {
   return Uint8Array.from({ length: SIDE * SIDE }, (_, p) => +(at(p % SIDE, i % g, left, right) && at(Math.floor(p / SIDE), Math.floor(i / g), top, bottom)));
 }
 export const average = (small) => small.reduce((a, b) => a + b, 0) / small.length;
+const LIGHT = [...'0126621055456455663563565536735535478553366887522789986227999862'].map((v, _, all) => v - all.reduce((s, t) => s + +t, 0) / 64); // light and dark in the average TBX11K X-ray, 8 x 8
+/** Saved as a negative, with bright lungs and dark bones? */
+export function negative(grey, w, h) {
+  const v = new Float64Array(64), n = new Float64Array(64);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = Math.floor(y * 8 / h) * 8 + Math.floor(x * 8 / w); v[i] += grey[y * w + x]; n[i]++; }
+  const mean = v.reduce((s, t, i) => s + t / n[i], 0) / 64; let both = 0, a = 0, b = 0;
+  v.forEach((t, i) => { const d = t / n[i] - mean; both += d * LIGHT[i]; a += d * d; b += LIGHT[i] ** 2; });
+  return both < -.25 * Math.sqrt(a * b);
+}
+
 /** Paint the patch flat, in average grey, on the lung crop the model reads. The patch is in whole-picture pixels, the crop covers `box`. */
 export function paint(crop, mask, [top, left, bottom, right]) {
   const grey = average(crop), n = Math.sqrt(crop.length), at = (i, from, to) => Math.min(SIDE - 1, Math.floor((from + (i + .5) / n * (to - from)) * SIDE)), xs = Array.from({ length: n }, (_, i) => at(i, left, right));

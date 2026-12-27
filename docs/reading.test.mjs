@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shrink, smooth, outline, zone, rank, likeness, atCutoff, draftNote, patch, square, paint, shared, suspicion, patchText, SIDE } from './reading.js';
+import { negative, shrink, smooth, outline, zone, rank, likeness, atCutoff, draftNote, patch, square, paint, shared, suspicion, patchText, SIDE } from './reading.js';
 import { lungs, resize, even, CROP } from './lungs.js';
 
 test('shrinking keeps a flat picture flat and the average brightness', () => {
@@ -14,6 +14,11 @@ test('a mark sits where the model looked', () => {
   for (const [x, y] of lines) assert.ok(x > .05 && x < .4 && y > .05 && y < .4, `${x} ${y}`);
   const ends = new Map(); for (const [a, b, c, d] of lines) for (const k of [`${a.toFixed(5)},${b.toFixed(5)}`, `${c.toFixed(5)},${d.toFixed(5)}`]) ends.set(k, (ends.get(k) || 0) + 1);
   assert.ok([...ends.values()].every((n) => n % 2 === 0), 'the outline closes');
+});
+test('a negative is spotted, an ordinary X-ray is left alone', () => {
+  const w = 90, h = 110, lung = (x, y) => [.3, .7].some((c) => ((x / w - c) / .15) ** 2 + ((y / h - .42) / .27) ** 2 < 1), body = (x, y) => Math.abs(x / w - .5) < .42 && y / h > .08;
+  const usual = Float32Array.from({ length: w * h }, (_, i) => (lung(i % w, Math.floor(i / w)) ? 60 : body(i % w, Math.floor(i / w)) ? 190 : 10));
+  assert.equal(negative(usual, w, h), false); assert.equal(negative(usual.map((v) => 255 - v), w, h), true); assert.equal(negative(new Float32Array(w * h).fill(80), w, h), false);
 });
 test('sides are the patient’s sides', () => { assert.equal(zone(spot(1, 1), 72), 'right upper zone'); assert.equal(zone(spot(5, 5), 72), 'left lower zone'); assert.equal(zone(spot(3, 3), 72), 'central mid zone'); });
 test('both lungs are named when both are marked', () => {
@@ -56,6 +61,10 @@ test('the lung crop keeps to the box, and survives a tiny or flat picture', () =
   const w = 400, h = 300, grey = Float32Array.from({ length: w * h }, (_, i) => { const x = (i % w) / w, y = Math.floor(i / w) / h; return x < .1 || x > .9 || y < .2 || y > .8 ? 255 : x < .5 ? 40 : 160; });
   const out = lungs(grey, w, h, BOX), row = out.subarray(168 * CROP, 169 * CROP); assert.equal(out.length, CROP * CROP); assert.ok(row[60] < row[270], 'left is darker'); assert.ok(Math.abs(row[60] - row[100]) < 3, 'flat areas stay flat');
   for (const [a, b] of [[12, 9], [336, 336]]) assert.ok(lungs(new Float32Array(a * b).fill(90), a, b, [0, 0, 1, 1]).every((v) => v >= 0 && v <= 255));
+});
+test('a big picture and a small copy of it give the same crop', () => {
+  const draw = (n) => Float32Array.from({ length: n * n }, (_, i) => 120 + 70 * Math.sin((i % n) / n * 9) + 40 * Math.cos(Math.floor(i / n) / n * 7)), box = [.1, .1, .9, .9], small = lungs(draw(640), 640, 640, box), big = lungs(draw(1920), 1920, 1920, box);
+  let gap = 0; small.forEach((v, i) => { gap += Math.abs(v - big[i]) / small.length; }); assert.ok(gap < 3, `average gap ${gap}`); assert.ok(small.reduce((s, v) => s + v, 0) / small.length > 60);
 });
 test('resizing keeps the average, and evening out keeps the order of light and dark', () => {
   const ramp = Float32Array.from({ length: 300 * 200 }, (_, i) => i % 300), mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;

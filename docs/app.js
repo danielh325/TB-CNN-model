@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(id), N = 72, SPOTS = 5, STANDS_OUT = 9
 const studies = []; let current = null, cut = start, mark = null, cover = null; // cover: the grey patch, when it is on
 const view = new Viewer($('film'), $('marks'), (v) => {
   const { width, height } = v.study.canvas;
-  $('corner').textContent = `${width} × ${height} px\n${Math.round(v.scale / v.base * 100)}%`;
+  $('corner').textContent = `${width} × ${height} px\n${Math.round(v.scale / v.base * 100)}%${v.study.turned ? '\nSaved as a negative, turned back' : ''}`;
   $('bright').value = v.bright; $('contrast').value = v.contrast; $('invert').setAttribute('aria-pressed', v.inverted);
 }, (dx, dy) => moveCover(dx, dy));
 

@@ -39,7 +39,7 @@ export function even(px, w, h) {
 export function lungs(grey, w, h, [top, left, bottom, right]) {
   const k = Math.min(1, MOST / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k), all = k < 1 ? resize(grey, w, h, W, H) : grey;
   const y0 = Math.floor(top * H), x0 = Math.floor(left * W), ch = Math.max(TILES, Math.ceil(bottom * H) - y0), cw = Math.max(TILES, Math.ceil(right * W) - x0), size = cw * ch, count = new Int32Array(256), cut = new Uint8Array(size);
-  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) count[cut[y * cw + x] = all[Math.min(H - 1, y0 + y) * W + Math.min(W - 1, x0 + x)]]++;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { cut[y * cw + x] = all[Math.min(H - 1, y0 + y) * W + Math.min(W - 1, x0 + x)]; count[cut[y * cw + x]]++; } // count the whole number that was stored: shrinking leaves decimals
   const lo = level(count, size, MARGIN_CUT), hi = level(count, size, 1 - MARGIN_CUT), wide = Math.max(1, hi - lo);
   return resize(even(cut.map((v) => Math.floor(Math.min(1, Math.max(0, (v - lo) / wide)) * 255 + 1e-6)), cw, ch), cw, ch, CROP, CROP).map(Math.round);
 }

@@ -1,4 +1,5 @@
 // Opens a picture or a DICOM file in the browser. Nothing is uploaded.
+import { negative } from './reading.js';
 const MAX = 2400; // shortcut: bigger pictures are shown at 2,400 px, raise this if full detail matters
 
 export async function open(file) {
@@ -9,7 +10,9 @@ export async function open(file) {
   const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height), grey = new Float32Array(data.length / 4);
   let colour = 0;
   for (let i = 0; i < grey.length; i++) { const r = data[4 * i], g = data[4 * i + 1], b = data[4 * i + 2]; grey[i] = .299 * r + .587 * g + .114 * b; colour += Math.max(r, g, b) - Math.min(r, g, b); }
-  return { canvas, grey, colour: colour / grey.length };
+  const turned = negative(grey, canvas.width, canvas.height);
+  if (turned) { lightToDark(canvas); for (let i = 0; i < grey.length; i++) grey[i] = 255 - grey[i]; }
+  return { canvas, grey, colour: colour / grey.length, turned };
 }
 
 async function fromPicture(blob) {
@@ -17,6 +20,7 @@ async function fromPicture(blob) {
   const k = Math.min(1, MAX / Math.max(bmp.width, bmp.height)), c = blank(Math.round(bmp.width * k), Math.round(bmp.height * k)), g = c.getContext('2d', { willReadFrequently: true });
   g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height); return c;
 }
+const lightToDark = (c) => { const g = c.getContext('2d'); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; };
 const blank = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
 /** Picture data of a DICOM file as 0..255 grey, using the file's own brightness settings. Exported for the test. */
@@ -42,7 +46,7 @@ async function fromDicom(bytes) {
     if (set.string('x00020010') !== '1.2.840.10008.1.2.4.50') throw new Error('This DICOM file uses a compression browsers cannot open. Export it uncompressed, or as PNG.');
     const jpg = el.basicOffsetTable?.length ? parser.readEncapsulatedImageFrame(set, el, 0) : parser.readEncapsulatedPixelDataFromFragments(set, el, 0, el.fragments.length);
     const c = await fromPicture(new Blob([jpg], { type: 'image/jpeg' }));
-    if ((set.string('x00280004') || '').trim() === 'MONOCHROME1') { const g = c.getContext('2d'); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+    if ((set.string('x00280004') || '').trim() === 'MONOCHROME1') lightToDark(c);
     return c;
   }
   const { w, h, grey } = greyFromDicom(set), full = blank(w, h), g = full.getContext('2d'), px = g.createImageData(w, h);
