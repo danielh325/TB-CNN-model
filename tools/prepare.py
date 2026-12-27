@@ -2,16 +2,25 @@
 import sys,glob,io,re,json,zipfile,tarfile,numpy as np,cv2,torch,torch.nn.functional as F,time
 from concurrent.futures import ThreadPoolExecutor
 import torchxrayvision as xrv
-Z='tbx/TBX11K.zip'; dec=lambda b:grey(cv2.imdecode(np.frombuffer(b,'u1'),cv2.IMREAD_UNCHANGED))
+Z='tbx/TBX11K.zip'; dec=lambda b:grey(picture(b))
+def picture(b):   # PNG, JPEG or DICOM
+    if b[128:132]!=b'DICM': return cv2.imdecode(np.frombuffer(b,'u1'),cv2.IMREAD_UNCHANGED)
+    import pydicom; d=pydicom.dcmread(io.BytesIO(b)); a=d.pixel_array.astype('f4'); return a.max()-a if d.PhotometricInterpretation=='MONOCHROME1' else a-a.min()
+USUAL=np.array(list('0126621055456455663563565536735535478553366887522789986227999862'),int); USUAL=USUAL-USUAL.mean()   # light and dark in the average TBX11K X-ray, 8 x 8
+def negative(a):   # bright lungs, dark bones. docs/reading.js does the same
+    v=cv2.resize(a.astype('f4'),(8,8),interpolation=cv2.INTER_AREA).ravel(); v-=v.mean(); return float(v@USUAL)<-.25*np.sqrt(float(v@v)*float(USUAL@USUAL))
 def grey(a):
     if a is None: raise ValueError('unreadable picture')
     if a.ndim==3: a=a[...,:3].mean(2) if a.shape[2]>=3 else a[...,0]
     a=a.astype('f4'); hi=65535. if a.max()>255 else 255.
     if hi>255: lo,h=np.percentile(a,(.5,99.5)); a=np.clip((a-lo)/max(h-lo,1),0,1)*255
+    if negative(a): a=255-a
     k=1280/max(a.shape); return (cv2.resize(a,None,fx=k,fy=k,interpolation=cv2.INTER_AREA) if k<1 else a).clip(0,255).astype('u1')
 def sources(name):   # -> list of (id, label, patient, loader)
     if name in('RSNA','Belarus','Pakistan','NLM'):
         d=np.load('cache.npz'); k=np.where(d['s']==name)[0]; return [(str(d['f'][i]),int(d['y'][i]),'',lambda p=str(d['f'][i]):open(p,'rb').read()) for i in k]
+    if name in('Shenzhen','Montgomery','Delhi','India'):
+        t=json.load(open('outside.json'))[name]; return [(p,y,'',lambda p=p:open(p,'rb').read()) for p,y in t]
     if name=='Brazil':
         t=json.load(open('ticr/index.json')); return [(n,y,p,lambda n=n:open('ticr/x/'+n,'rb').read()) for n,y,p in t]
     z=zipfile.ZipFile(Z); import threading; lock=threading.Lock()

@@ -75,7 +75,8 @@ textarea { display: block; width: 100%; margin-top: .6rem; padding: .75rem; resi
 
 dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 1.5rem 1.75rem 1.75rem; border: 1px solid var(--line); border-radius: 14px; background: var(--desk); color: var(--text); overscroll-behavior: contain; }
 dialog::backdrop { background: #000a; } dialog form { float: right; } dialog h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 2.5rem; } dialog h3 { margin: 1.4rem 0 .3rem; font-size: 1rem; } dialog p, dialog li { color: #cfd2d5; } dialog p + p { margin-top: .6rem; } dialog a { color: inherit; text-underline-offset: .2em; }
-table { width: 100%; margin: .75rem 0; border-collapse: collapse; font-variant-numeric: tabular-nums; } th, td { padding: .5rem .5rem .5rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; } th { color: var(--soft); font-weight: 500; }
+table { width: 100%; margin: .75rem 0; border-collapse: collapse; font-variant-numeric: tabular-nums; } th, td { padding: .5rem .5rem .5rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; } th { color: var(--soft); font-weight: 500; } .scores span { white-space: nowrap; }
+@media (max-width: 560px) { .scores { font-size: .75rem; } .scores th, .scores td { padding-right: .3rem; } }
 
 @media (max-width: 1180px) and (min-width: 861px) { main { grid-template-columns: 6rem minmax(0, 1fr) 20rem; } .slide input { width: 5rem; } }
 @media (max-width: 860px) {

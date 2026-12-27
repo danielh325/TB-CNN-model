@@ -13,11 +13,11 @@
 <a href="https://github.com/danielh325/TB-CNN-model/releases/tag/v1.0.0"><img alt="Code: v1.0.0" src="https://img.shields.io/badge/Code-v1.0.0-2E7D32?style=flat-square"></a>
 <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-6A1B9A?style=flat-square"></a>
 
-<img src="docs/results.png" alt="AUC in five places the model never trained on, new model against the first one on the page. Shenzhen, China: 0.98 against 0.71. Montgomery, US: 0.93 against 0.84. Delhi, India: 0.91 against 0.94. Pakistan: 0.90 against 0.96. Brazil: 0.88 against 0.81." width="85%">
+<img src="docs/results.png" alt="AUC in five places the model never trained on, new model against the first one on the page. Shenzhen, China: 0.97 against 0.70. Montgomery, US: 0.93 against 0.85. Delhi, India: 0.89 against 0.93. Pakistan: 0.90 against 0.96. Brazil: 0.88 against 0.81." width="85%">
 
 </div>
 
-**In short:** TB detectors often get worse when the hospital or the X-ray machine changes. The paper in this repo trains a DenseNet-121 with MixStyle to cope with that. The live page now runs a newer and larger model, tested on 4,656 X-rays from five places it never trained on. In Shenzhen its AUC is **0.977**, up from 0.706 for the first model on the page.
+**In short:** TB detectors often get worse when the hospital or the X-ray machine changes. The paper in this repo trains a DenseNet-121 with MixStyle to cope with that. The live page now runs a newer and larger model, tested on 5,158 X-rays from five places it never trained on. On the full Shenzhen set its AUC is **0.965**, up from 0.696 for the first model on the page.
 
 **[Try it in your browser](https://danielh325.github.io/tb/)**: open a chest X-ray and get a TB score, 18 other findings, outlines you can check and a draft note. The X-ray never leaves your device.
 
@@ -25,6 +25,8 @@
 
 ## News
 
+- **2026-12-26** · Tested again on the full Shenzhen, Montgomery and Delhi sets, and on 3,000 X-rays from India’s national TB survey. Every test now shows accuracy, precision, recall and F1. The full sets are a little harder: Shenzhen’s AUC went from 0.977 to 0.965. The page now also turns X-rays saved as negatives the right way round.
+- **2026-12-26** · Fixed a bug that came with the new model. For a few hours the page gave wrong scores for pictures over 1,280 pixels. The test results were scored separately and were not affected.
 - **2026-12-26** · New model on the page, taught with doctors’ marks and tested in five outside places. The old Shenzhen headline is gone, see [the paper’s results](#the-papers-results).
 - **2026-12-25** · Code release v1.0.0.
 - **2026-09-18** · Published on Sciforum for the 1st International Online Conference on Diagnostics.
@@ -42,41 +44,78 @@
 
 ### Outside tests
 
-AUC is 1 when perfect and 0.5 when guessing, with its 95% range in brackets. None of these places was used in training or to set the cut-off.
+None of these places was used in training or to set the cut-off.
 
-| Place | X-rays (with TB) | AUC | TB found | Others cleared | AUC of the first model on the page |
-|---|---|---|---|---|---|
-| Shenzhen, China | 327 (167) | **0.977 (0.960–0.989)** | 97 of 100 | 80 of 100 | 0.706 |
-| Montgomery, US | 73 (31) | **0.929 (0.844–0.988)** | 84 of 100 | 95 of 100 | 0.839 |
-| Delhi, India | 176 (74) | **0.913 (0.868–0.953)** | 84 of 100 | 86 of 100 | 0.941 |
-| Pakistan ¹ | 3,008 (2,494) | **0.905 (0.893–0.915)** | 79 of 100 | 89 of 100 | 0.962 |
-| Brazil ¹ | 1,072 (633) | **0.880 (0.832–0.921)** | 76 of 100 | 97 of 100 | 0.806 |
+| Place | X-rays (with TB) | AUC (95% range) | Accuracy | Precision | Recall | F1 | Specificity |
+|---|---|---|---|---|---|---|---|
+| Shenzhen, China | 662 (336) | **0.965 (0.951–0.977)** | 0.851 | 0.797 | 0.946 | 0.865 | 0.751 |
+| Montgomery, US | 138 (58) | **0.927 (0.869–0.973)** | 0.899 | 0.940 | 0.810 | 0.870 | 0.963 |
+| Delhi, India | 278 (125) | **0.894 (0.851–0.931)** | 0.856 | 0.846 | 0.832 | 0.839 | 0.876 |
+| Pakistan ¹ | 3,008 (2,494) | **0.905 (0.893–0.915)** | 0.809 | 0.973 | 0.792 | 0.873 | 0.893 |
+| Brazil ¹ | 1,072 (633) | **0.880 (0.832–0.921)** | 0.849 | 0.978 | 0.761 | 0.856 | 0.975 |
 
-¹ Weaker evidence. The sick and healthy X-rays there were made in different ways, so a model can score well without reading the lungs. In Brazil every healthy X-ray is at least 3,295 pixels wide and every TB X-ray at most 732. In Pakistan the TB X-rays look like scanned films and the healthy ones like one digital machine.
+**How to read it.** AUC is 1 when perfect and 0.5 when guessing. The other columns use one cut-off for every place, set on other X-rays. Accuracy is the share it gets right. Precision is the share of its alarms that are TB. Recall is the share of TB it finds. F1 combines precision and recall. Specificity is the share of X-rays without TB that it clears.
 
-- **The model** is [RAD-DINO](https://huggingface.co/microsoft/rad-dino), tuned on 3,600 X-rays from [TBX11K](https://mmcheng.net/tb/) to mark the spots where doctors drew boxes around TB. It is shown only the area around the lungs. The scores above come from the 57 MB file the page downloads.
-- **At the default cut-off,** in Shenzhen, Montgomery and Delhi together (576 X-rays), it finds 92 of 100 people with TB and clears 84 of 100 without. The first model found 35. WHO asks a triage test for [at least 90 and 70](https://pmc.ncbi.nlm.nih.gov/articles/PMC11046618), though that takes a study in patients, not a test on public data.
-- **Not better everywhere.** The first model scored higher in Delhi and in Pakistan. In Pakistan it still reached 0.78 with the lungs hidden, so part of that score came from outside the lungs.
-- **TB against other lung illness** is the harder question. In 1,000 X-rays from TBX11K kept out of training the AUC is 0.986, against 0.597 for the first model. These come from the same source as the training X-rays, so expect less elsewhere.
-- **Not the full sets.** The TBX11K download gives labels for 400 of the 800 Shenzhen and Montgomery X-rays and for 176 from Delhi. Only those are used.
-- **For scale,** [a September 2026 audit](https://arxiv.org/pdf/2609.21763) tested general chest X-ray models that were never taught TB. On the full Shenzhen set CheXficient got 0.950, MedSigLIP 0.907 and BioMedCLIP 0.813. On Montgomery they got 0.969, 0.976 and 0.890. A model trained on TBX11K fell to 0.629 on both of its outside sets. The X-rays differ from the ones here, so this is a rough guide.
+¹ Weaker evidence. The sick and healthy X-rays there were made in different ways, so a model can score well without reading the lungs. In Brazil every healthy X-ray is at least 3,295 pixels wide and every TB X-ray at most 732. In Pakistan the TB X-rays look like scanned films and the healthy ones like one digital machine. So many of the Pakistan X-rays have TB that calling all of them TB would give an accuracy of 0.83 and an F1 of 0.91. AUC is the fairer number there.
+
+- **The model** is [RAD-DINO](https://huggingface.co/microsoft/rad-dino), tuned on 3,600 X-rays from [TBX11K](https://mmcheng.net/tb/) to mark the spots where doctors drew boxes around TB. It is shown only the area around the lungs. The scores come from the 57 MB file the page downloads.
+- **Shenzhen, Montgomery and Delhi together** (1,078 X-rays): AUC 0.935, accuracy 0.858, precision 0.820, recall 0.904, F1 0.860. That means it finds 90 of 100 people with TB and clears 82 of 100 without. The page rounds scores to whole numbers, so it shows 91 found and 19 wrongly flagged. WHO asks a triage test for [at least 90 and 70](https://pmc.ncbi.nlm.nih.gov/articles/PMC11046618), though that takes a study in patients, not a test on public data.
+- **No copies found.** Every X-ray from Shenzhen, Montgomery, Delhi, Pakistan and the India survey was compared with the 5,400 TBX11K X-rays used for training and validation. None was a copy. The check finds 138 of 150 made-up copies, so a few could still slip through. Brazil was not checked.
+- **For scale,** [a September 2026 audit](https://arxiv.org/pdf/2609.21763) tested general chest X-ray models that were never taught TB, on the same two full sets. In Shenzhen CheXficient got an AUC of 0.950, MedSigLIP 0.907 and BioMedCLIP 0.813, against 0.965 here. In Montgomery they got 0.969, 0.976 and 0.890, against 0.927 here.
+
+### TB or another lung illness
+
+This is the harder question. These 1,800 X-rays were kept out of training but come from the same source as the training X-rays, so expect less elsewhere. Both rows share the same 200 with TB.
+
+| Test | X-rays (with TB) | AUC (95% range) | Accuracy | Precision | Recall | F1 | Specificity |
+|---|---|---|---|---|---|---|---|
+| TBX11K, TB or healthy | 1,000 (200) | 0.994 (0.986–0.999) | 0.981 | 0.937 | 0.970 | 0.953 | 0.984 |
+| TBX11K, TB or other illness | 1,000 (200) | 0.986 (0.977–0.993) | 0.916 | 0.713 | 0.970 | 0.822 | 0.902 |
+
+### India’s national TB survey
+
+The [IN-CXR](https://nirt.res.in/incxr) X-rays are marked only normal or abnormal. Abnormal can be anything, such as a large heart, and the marks do not say who had TB. So this is a check on new machines and people, not a TB test. It uses 1,500 of each, picked at random from [a copy on Kaggle](https://www.kaggle.com/datasets/mohdabdulrahman1/indian-tb-and-normal-x-rays).
+
+| Counting “abnormal” as TB | AUC (95% range) | Accuracy | Precision | Recall | F1 | Specificity |
+|---|---|---|---|---|---|---|
+| New model | 0.624 (0.605–0.644) | 0.582 | 0.856 | 0.197 | 0.321 | 0.967 |
+| First model on the page | 0.679 (0.659–0.698) | 0.537 | 0.930 | 0.079 | 0.146 | 0.994 |
+
+- It flags 20 of 100 abnormal X-rays and 3 of 100 normal ones. False alarms stay rare. How much TB it misses there cannot be told from these marks.
+- About nine in ten of these files are saved as negatives, with bright lungs and dark bones. They were turned back before scoring, and the page now does the same for any X-ray you open. None of the X-rays from Shenzhen, Montgomery or Delhi are affected.
+
+### Other models on the same X-rays
+
+| Model | Place | AUC (95% range) | Accuracy | Precision | Recall | F1 | Specificity |
+|---|---|---|---|---|---|---|---|
+| Our [MICCAI 2026 model](https://github.com/danielh325/eunchan_tb) | Shenzhen, China | 0.961 (0.945–0.973) | 0.896 | 0.903 | 0.890 | 0.897 | 0.902 |
+| Our [MICCAI 2026 model](https://github.com/danielh325/eunchan_tb) | Montgomery, US | 0.974 (0.943–0.994) | 0.906 | 0.826 | 0.983 | 0.898 | 0.850 |
+| First model on the page | Shenzhen, China | 0.696 (0.657–0.734) | 0.579 | 0.861 | 0.202 | 0.328 | 0.966 |
+| First model on the page | Montgomery, US | 0.854 (0.782–0.916) | 0.659 | 0.923 | 0.207 | 0.338 | 0.988 |
+| First model on the page | Delhi, India | 0.926 (0.889–0.955) | 0.856 | 0.929 | 0.736 | 0.821 | 0.954 |
+| First model on the page | Pakistan ¹ | 0.962 (0.955–0.968) | 0.896 | 0.977 | 0.896 | 0.934 | 0.897 |
+| First model on the page | Brazil ¹ | 0.806 (0.760–0.850) | 0.729 | 0.726 | 0.867 | 0.790 | 0.528 |
+
+- **Our MICCAI model is ahead in Montgomery, and on accuracy and F1 in Shenzhen.** The page’s model has the slightly higher AUC in Shenzhen and finds more of the TB there, at the price of more false alarms. The two were trained on different X-rays.
+- **The first model scored higher in Delhi and in Pakistan** on AUC. In Pakistan it still reached 0.78 with the lungs hidden, so part of that score came from outside the lungs.
 
 ### When the picture gets worse
 
-The same X-rays, changed. AUC on up to 240 X-rays per place, measured before the model was packed for the page.
+The same X-rays, changed. Up to 240 per place, about half with TB. The first three columns are AUC, the rest are for all of them together.
 
-| Change | Shenzhen | Montgomery | Delhi |
-|---|---|---|---|
-| Unchanged | 0.97 | 0.92 | 0.92 |
-| Blurred to 112 pixels | 0.94 | 0.86 | 0.88 |
-| Darker | 0.97 | 0.92 | 0.92 |
-| Brighter | 0.96 | 0.92 | 0.92 |
-| Low contrast | 0.97 | 0.91 | 0.92 |
-| Noise added | 0.95 | 0.86 | 0.91 |
-| Turned 10 degrees | 0.96 | 0.90 | 0.91 |
-| **Lungs hidden** | 0.49 | 0.54 | 0.56 |
+| Change | Shenzhen | Montgomery | Delhi | Accuracy | Precision | Recall | F1 | Specificity |
+|---|---|---|---|---|---|---|---|---|
+| Unchanged | 0.96 | 0.93 | 0.89 | 0.86 | 0.84 | 0.88 | 0.86 | 0.84 |
+| Blurred to 112 pixels | 0.93 | 0.87 | 0.84 | 0.78 | 0.73 | 0.85 | 0.79 | 0.71 |
+| Darker | 0.97 | 0.93 | 0.89 | 0.84 | 0.80 | 0.88 | 0.84 | 0.79 |
+| Brighter | 0.94 | 0.93 | 0.89 | 0.86 | 0.85 | 0.86 | 0.85 | 0.86 |
+| Low contrast | 0.96 | 0.92 | 0.89 | 0.85 | 0.83 | 0.86 | 0.84 | 0.83 |
+| Noise added | 0.94 | 0.84 | 0.89 | 0.79 | 0.73 | 0.89 | 0.80 | 0.70 |
+| Turned 10 degrees | 0.96 | 0.92 | 0.88 | 0.86 | 0.85 | 0.85 | 0.85 | 0.86 |
+| **Lungs hidden** | 0.43 | 0.43 | 0.63 | 0.50 | 0.47 | 0.35 | 0.40 | 0.64 |
 
-With the lungs hidden the model is close to guessing, so it is not reading labels or film edges. Blur and noise cost the most.
+- **Blur and noise cost the most,** mainly as false alarms. Specificity drops from 0.84 to about 0.70, while recall hardly moves. Brightness, contrast and a small turn change little.
+- **With the lungs hidden it does little better than guessing** overall, so most of the score comes from the lungs. In Delhi it still gets 0.63, so something outside them helps a little there.
 
 ### Do the marks match the doctors?
 
@@ -132,7 +171,10 @@ The model on the page used these as well. Its X-rays are not in this repo, and e
 
 | Dataset | Used for | Terms |
 |---|---|---|
-| [TBX11K](https://mmcheng.net/tb/) | Training (3,600), validation (1,800), and the labelled Shenzhen, Montgomery and Delhi X-rays | None stated |
+| [TBX11K](https://mmcheng.net/tb/) | Training (3,600) and validation (1,800) | None stated |
+| [Shenzhen and Montgomery](https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/index.html), US National Library of Medicine | Outside test (662 and 138) | Credit and [two](https://doi.org/10.1109/TMI.2013.2284099) [papers](https://doi.org/10.1109/TMI.2013.2290491) to cite, no passing on |
+| [Delhi, sets A and B](https://www.kaggle.com/datasets/vbookshelf/da-and-db-tb-chest-x-ray-datasets), a copy on Kaggle | Outside test (278) | None stated |
+| [India’s survey](https://www.kaggle.com/datasets/mohdabdulrahman1/indian-tb-and-normal-x-rays), a copy on Kaggle | Outside check (3,000) | None stated |
 | [TICR, Brazil](https://www2.fc.unesp.br/~clayton.pereira/datasets/TICR/) | Outside test (1,072) | Academic research only |
 | [Pakistan](https://data.mendeley.com/datasets/8j2g3csprk/2), the same X-rays as above | Outside test (3,008) | CC BY 4.0 |
 

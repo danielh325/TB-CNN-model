@@ -8,5 +8,5 @@ for n in sys.argv[1].split(','):
     with torch.no_grad(): b=torch.cat([m(F.relu(net((torch.from_numpy(np.ascontiguousarray(s.full[k:k+64])).to('mps').float()[:,None]/255*2-1)*1024))) for k in range(0,len(s),64)]).cpu().numpy()
     o=np.lib.format.open_memmap(f'shards/{n}-web.npy','w+','u1',(len(s),336,336))
     with ThreadPoolExecutor(4) as ex: 
-        for i,c in enumerate(ex.map(lambda i:cut(cv2.imdecode(np.frombuffer(S[i][3](),'u1'),cv2.IMREAD_UNCHANGED),b[i]),range(len(s)))): o[i]=c
+        for i,c in enumerate(ex.map(lambda i:cut(prepare.picture(S[i][3]()),b[i]),range(len(s)))): o[i]=c
     o.flush(); np.save(f'shards/{n}-webbox.npy',b); print(n,len(s),flush=True)
